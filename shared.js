@@ -1,0 +1,191 @@
+// 상단 메뉴: 6개 묶음. [메뉴 이름, 눌렀을 때 갈 곳, [하위 이름, 주소]...]
+const menu = [
+  ['회사소개', 'ceo.html', [['CEO 인사말','ceo.html'],['회사소개','company.html'],['연혁','history.html'],['회사비전','vision.html'],['ESG 경영','esg.html'],['회사VR','vr.html']]],
+  ['기술공법', 'method.html', [['루프가드 (지붕방수)','method.html#roofguard'],['월터가드 (외벽보수방수)','method.html#wallguard'],['펜터가드 (지하주차장 포장)','method.html#penterguard'],['로드가드 (미끄럼방지 포장)','method.html#roadguard'],['폴리우레아 (친환경 방수재)','method.html#polyurea'],['특허 및 인증','cert.html']]],
+  ['시공사례', 'videos.html', [['지붕방수(루프가드)','videos.html#roof'],['외벽보수/방수(월터가드)','videos.html#wall'],['바닥재','videos.html#floor'],['관급 시공사례','public.html']]],
+  ['시공문의', 'contact.html', [['ROOF GUARD 시방서','spec.html'],['견적문의','contact.html#form'],['E-카탈로그','catalog.html'],['자주묻는질문','faq.html']]],
+  ['협력기업', 'partner.html', [['협약사 리스트','partner.html#list'],['협약 문의','partner-contact.html']]],
+  ['소식', 'news.html', [['소식','news.html'],['언론보도','press.html']]]
+];
+const file = href => href.split(/[?#]/)[0];
+const page = location.pathname.split('/').pop() || 'index.html';
+const here = page === 'article.html' ? 'press.html' : page; // 기사 상세는 언론보도 메뉴로 표시
+const group = menu.find(([, top, items]) => top === here || items.some(([, href]) => file(href) === here));
+const quoteLink = '<a class="quote" href="contact.html#form">견적 문의</a>';
+// KR | EN 전환: 고른 언어는 localStorage에 남겨 다른 페이지에서도 유지한다.
+const lang = localStorage.getItem('lang') === 'en' ? 'en' : 'ko';
+// 영어 화면은 공식 영문 사이트의 PENTECH 로고를 쓴다.
+const logo = lang === 'en' ? '<img src="logo-en.webp" alt="펜테크 홈" width="146" height="29">' : '<img src="logo.webp" alt="펜테크 홈" width="146" height="38">';
+const langSwitch = `<div class="lang" role="group" aria-label="언어 선택">${[['ko', 'KR', '한국어'], ['en', 'EN', 'English']].map(([code, label, name]) =>
+  `<button type="button" data-lang="${code}" lang="${code}" aria-label="${name}" aria-pressed="${code === lang}">${label}</button>`).join('')}</div>`;
+document.querySelector('header').innerHTML = `<div class="headrow wrap">
+<a href="index.html">${logo}</a>
+<nav id="navigation" aria-label="주 메뉴">${menu.map(entry => `<div class="menu"><a class="top" href="${entry[1]}" ${entry === group ? 'aria-current="page"' : ''}>${entry[0]}</a>
+<div class="sub">${entry[2].map(([label, href], i) => `<a href="${href}" style="--i:${i}">${label}</a>`).join('')}</div></div>`).join('')}</nav>
+<div class="actions">${quoteLink}${langSwitch}
+<button id="toggle" aria-label="메뉴" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button></div></div>`;
+
+// 하위 페이지 머리 그림 아래에 같은 묶음의 페이지 탭을 붙인다.
+const cover = document.querySelector('.info-cover');
+if (cover && group) {
+  const items = group[2];
+  cover.insertAdjacentHTML('afterend', `<nav class="wrap subnav" aria-label="${group[0]} 메뉴">${items.map(item =>
+    `<a href="${item[1]}">${item[0]}</a>`).join('')}</nav>`);
+  // 같은 페이지 안에서 탭을 눌러 #위치가 바뀌면 선택 표시도 따라간다.
+  const markTab = () => {
+    const current = items.find(([, href]) => href === here + location.hash) || items.find(([, href]) => file(href) === here);
+    document.querySelectorAll('.subnav a').forEach((link, i) => items[i] === current ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
+  };
+  markTab();
+  window.addEventListener('hashchange', markTab);
+}
+
+const trigger = document.querySelector('#toggle');
+function setMenu(open){
+  trigger.setAttribute('aria-expanded',String(open));
+  document.querySelector('#navigation').classList.toggle('expanded',open);
+  if(open) document.querySelector('#navigation a').focus();
+}
+trigger.onclick = () => setMenu(trigger.getAttribute('aria-expanded')==='false');
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && trigger.getAttribute('aria-expanded')==='true'){
+    setMenu(false);
+    trigger.focus();
+  }
+});
+document.querySelector('footer').innerHTML = `<div class="wrap footrow">
+<a class="footlogo" href="index.html">${logo}</a>
+<div class="footinfo"><dl>
+<div><dt>본사 &amp; 기업부설연구소</dt><dd>인천광역시 서해구 보도진로73번길 10</dd></div>
+<div><dt>제2공장</dt><dd>인천광역시 서해구 백범로810번길 27-1</dd></div>
+<div><dt>고객문의</dt><dd><a href="tel:1599-7041">1599-7041</a></dd></div>
+</dl><small>Copyright 펜테크. All rights reserved.</small></div>
+<div class="footsns">
+<a href="https://blog.naver.com/p5727804" target="_blank" rel="noopener" aria-label="펜테크 네이버 블로그"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path fill="#5aac33" d="M10 2h28a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8H29l-5 11-5-11h-9a8 8 0 0 1-8-8V10a8 8 0 0 1 8-8z"/><text x="24" y="26" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" font-size="17" letter-spacing="-.5">blog</text></svg></a>
+<a href="https://www.youtube.com/@roofmanTV" target="_blank" rel="noopener" aria-label="옥상남TV 유튜브"><svg width="28" height="22" viewBox="0 0 28 20" aria-hidden="true"><path fill="#ff0000" d="M27.4 3.1A3.5 3.5 0 0 0 25 .6C22.8 0 14 0 14 0S5.2 0 3 .6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9A3.5 3.5 0 0 0 3 19.4c2.2.6 11 .6 11 .6s8.8 0 11-.6a3.5 3.5 0 0 0 2.4-2.5c.6-2.2.6-6.9.6-6.9s0-4.7-.6-6.9Z"/><path fill="white" d="M11.2 14.3V5.7L18.5 10z"/></svg></a>
+</div></div>`;
+
+document.addEventListener('focusin', event => {
+  if (!event.target.closest('.headrow')) setMenu(false);
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('.headrow')) setMenu(false);
+});
+
+document.querySelectorAll('.lang button').forEach(button => button.onclick = () => {
+  if (button.dataset.lang === lang) return;
+  localStorage.setItem('lang', button.dataset.lang);
+  location.reload();
+});
+
+// 영어 화면: en.js 사전(한국어 원문 → 영어)으로 글자·속성을 바꾼다. 나중에 JS가 그리는 내용은 MutationObserver로 따라 바꾼다.
+const HANGUL = /[가-힣]/;
+const INLINE = /^(A|B|STRONG|EM|I|U|BR|SMALL|SPAN|MARK|SUP|SUB)$/;
+const ATTRS = ['placeholder', 'alt', 'aria-label', 'title'];
+const norm = text => text.replace(/\s+/g, ' ').trim();
+// 글자와 굵은 글씨·링크가 섞인 문장은 문장 단위(innerHTML)로 바꿔야 영어 어순이 자연스럽다.
+const rich = el => [...el.childNodes].some(n => n.nodeType === 3 && HANGUL.test(n.data)) && el.children.length > 0 && [...el.querySelectorAll('*')].every(c => INLINE.test(c.tagName) && !c.id); // id가 있는 칸은 JS가 붙잡고 있으므로 통째로 바꾸지 않는다
+function translate(node, dict) {
+  if (node.nodeType === 3) {
+    const key = norm(node.data);
+    if (!HANGUL.test(key)) return;
+    const rule = (window.EN_RULES || []).find(([pattern]) => pattern.test(key));
+    const value = dict[key] || (rule && key.replace(...rule));
+    if (value) node.data = node.data.match(/^\s*/)[0] + value + node.data.match(/\s*$/)[0];
+    return;
+  }
+  if (node.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(node.tagName) || node.getAttribute('translate') === 'no') return;
+  ATTRS.forEach(name => {
+    const key = norm(node.getAttribute(name) || '');
+    if (!HANGUL.test(key)) return;
+    if (dict[key]) node.setAttribute(name, dict[key]);
+  });
+  if (rich(node)) {
+    const key = norm(node.innerHTML);
+    if (dict[key]) return node.innerHTML = dict[key];
+  }
+  [...node.childNodes].forEach(child => translate(child, dict));
+}
+
+if (lang === 'en') {
+  document.documentElement.lang = 'en';
+  document.documentElement.classList.add('en-wait');
+  const script = document.createElement('script');
+  script.src = 'en.js?v=70';
+  const loaded = new Promise(done => { script.onload = script.onerror = done; });
+  document.head.append(script);
+  const ready = new Promise(done => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', done) : done());
+  Promise.all([loaded, ready]).then(() => {
+    const dict = window.EN || {};
+    document.title = dict[norm(document.title)] || document.title;
+    translate(document.body, dict);
+    new MutationObserver(changes => changes.forEach(change => {
+      // 부모째 다시 보면 <br>이 섞인 문장(슬라이드 제목 등)도 문장 단위로 바뀐다.
+      if (change.type === 'childList') translate(change.target, dict);
+      else if (change.type === 'characterData') translate(change.target, dict);
+      else {
+        const key = norm(change.target.getAttribute(change.attributeName) || '');
+        if (dict[key]) change.target.setAttribute(change.attributeName, dict[key]);
+      }
+    })).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ATTRS });
+    document.documentElement.classList.remove('en-wait');
+  });
+}
+
+// 스크롤 등장: 카드·목록이 화면에 들어오면 아래에서 올라온다. 같이 들어온 것끼리 왼쪽부터 차례로.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.addEventListener('DOMContentLoaded', () => {
+  const RISE = ['.fields a', '#project .hero-grid > *', '.band .panel', '.case-grid article', '.patents p', '.quick a', '.steps li', '.cert-grid figure', '.cards .card',
+    '.esg-row', '.esg-list li', '.esg-circles li', '.co-row', '.ceo-gallery > *', '.vs-cards li', '.hist-year',
+    'section.case', '.spec-features li', '.spec-steps li', '.spec-checks li', '.spec-files .file',
+    '.press-card', '.film-card', '.rg-defects li', '.rg-cases', '.questions details'].join();
+  const seen = new IntersectionObserver(entries => {
+    entries.filter(e => e.isIntersecting).map(e => e.target)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+      .forEach((el, k) => { el.style.setProperty('--i', Math.min(k, 5)); el.classList.add('risen'); seen.unobserve(el); });
+  }, {threshold: .15});
+  // 다 올라오면 클래스를 떼어 카드 자체의 hover 전환이 그대로 동작하게 한다
+  document.addEventListener('transitionend', e => {
+    if (e.propertyName === 'opacity' && e.target.classList.contains('risen')) { e.target.classList.remove('rise', 'risen'); e.target.style.removeProperty('--i'); }
+  });
+  const hide = (el, first) => {
+    const box = el.getBoundingClientRect();
+    // 처음부터 화면에 보이는 카드는 숨겼다 다시 띄우지 않는다(깜빡임 방지). 영상 카드와 메인 분야 바로가기는 첫 화면에서도 띄운다.
+    if (first && box.height && box.top < innerHeight && box.bottom > 0 && !el.matches('.film-card, .fields a')) return;
+    el.classList.add('rise'); seen.observe(el);
+  };
+  document.querySelectorAll(RISE).forEach(el => hide(el, true));
+  // 탭·페이지를 바꿔 새로 그린 카드도 올린다
+  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.matches(RISE)) hide(n);
+    n.querySelectorAll(RISE).forEach(el => hide(el));
+  }))).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
+
+  // 탭·필터·페이지 번호로 내용을 바꾸면 새 내용을 아래에서 떠오르게 한다.
+  // 카드 목록은 보이는 카드를 왼쪽부터 차례로, 그 밖의 내용(공법 설명·협약사 표)은 영역째 올린다.
+  const inView = el => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; };
+  const area = kind => kind === 'page' ? document.querySelector('.pagination')?.previousElementSibling
+    : kind === 'tab' ? document.querySelector('.field-body')
+    : document.querySelector('.press-grid, .table-scroll') || document.querySelector('.questions');
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.field-tabs a, .filters button, .pagination button');
+    if (!c) return;
+    const kind = c.closest('.pagination') ? 'page' : c.closest('.field-tabs') ? 'tab' : 'filter';
+    const held = area(kind);
+    if (held) held.style.opacity = 0; // 페이지 스크립트가 내용을 바꾸는 동안 잠깐 가린다
+    setTimeout(() => {
+      if (held) held.style.opacity = '';
+      const box = area(kind);
+      if (!box) return;
+      // 공법 설명 뒤에 붙은 영상 카드는 제외: 영역이 카드 목록으로 시작할 때만 카드별로 올린다
+      const list = box.matches('.field-body') ? (box.firstElementChild?.matches('.film-grid') ? box : null) : (box.querySelector('.press-card, details') ? box : null);
+      const all = list ? [...list.querySelectorAll('.film-card, .press-card, details')].filter(el => el.offsetParent) : [];
+      const cards = all.filter(inView);
+      all.filter(el => !inView(el)).forEach(el => hide(el)); // 화면 밖 카드는 스크롤하면 떠오르게 다시 건다
+      const lift = (el, k) => el.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: Math.min(k, 5) * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      if (!list) return lift(box, 0);
+      cards.forEach((el, k) => { el.classList.remove('rise', 'risen'); seen.unobserve(el); lift(el, k); });
+    }, 40);
+  });
+});
