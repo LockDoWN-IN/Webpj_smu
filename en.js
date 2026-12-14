@@ -57,7 +57,7 @@ window.EN = {
 "YouTube에서 보기": "Watch on YouTube",
 "YouTube에서 보기 (새 탭)": "Watch on YouTube (new tab)",
 "2027년 외벽 공사 예정 단지 대상": "For apartment complexes planning exterior work in 2027",
-"에어레카 프로젝트 <b>50</b>": "AIREKA Project <b>50</b>",
+"에어레카 프로젝트": "AIREKA Project",
 "선정된 50개 단지에 <strong>1차 서비스 무료</strong>": "<strong>First service free</strong> for 50 selected complexes",
 "2027년에 외벽 균열 보수와 재도장을 계획 중인 아파트 단지라면 신청하세요.": "Apply if your apartment complex plans exterior crack repair and repainting in 2027.",
 "드론 촬영과 AI 분석으로 외벽 균열을 찾고, 건물 상태와 보수 과정을 기록해 시공 전후를 비교할 수 있습니다.": "Drone imaging and AI analysis find exterior cracks and record the building's condition and repair process, so you can compare before and after.",
