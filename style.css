@@ -80,9 +80,9 @@ body>footer{background:#050607;color:white;padding:56px 0}
 #navigation .menu{position:relative;height:var(--head);display:flex;align-items:center}
 #navigation .sub{position:absolute;top:100%;left:50%;min-width:270px;padding:14px 0 16px;display:grid;background:#f8f9fa;border-top:3px solid var(--brand);box-shadow:0 18px 34px #10203a24;opacity:0;visibility:hidden;transform:translate(-50%,-12px);clip-path:inset(0 0 100% 0);transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1),clip-path .35s cubic-bezier(.2,.8,.2,1),visibility 0s linear .35s}
 #navigation .menu:is(:hover,:focus-within) .sub{opacity:1;visibility:visible;transform:translate(-50%,0);clip-path:inset(0 0 -40px 0);transition-delay:0s}
-#navigation .sub a{padding:12px 28px;text-align:center;white-space:nowrap;font-size:16px;font-weight:500;color:var(--navy);opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .25s ease,color .15s,background .15s}
+#navigation .sub a{padding:12px 28px;text-align:center;white-space:nowrap;font-size:16px;font-weight:500;color:var(--navy);background:linear-gradient(#e8effc,#e8effc) left/0 100% no-repeat;opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .25s ease,color .15s,background-size .35s cubic-bezier(.4,0,.2,1)}
 #navigation .menu:is(:hover,:focus-within) .sub a{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 35ms + 60ms),calc(var(--i,0) * 35ms + 60ms),0s,0s}
-#navigation .sub a:is(:hover,:focus-visible){color:var(--brand);background:#e8effc}
+#navigation .sub a:is(:hover,:focus-visible){color:var(--brand);background-size:100% 100%} /* 연한 파랑이 왼쪽부터 차오름 */
 @media(max-width:1200px){
   #navigation{max-height:calc(100vh - var(--head));overflow:auto}
   #navigation.expanded{gap:2px}
@@ -101,15 +101,37 @@ body>footer{background:#050607;color:white;padding:56px 0}
 :is(.quote,.btn):is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:0 10px 22px #101e3940}
 :is(.quote,.btn):is(:hover,:focus-visible)::before{transform:scaleX(1)}
 :is(.quote,.btn):active{transform:translateY(0);box-shadow:0 3px 8px #101e3930}
+/* 관급 시공사례 배지(메뉴·탭 줄·안내 띠): 조달청 납품 실적을 눈에 띄게 */
+.gov{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--brand);color:white;font-size:11px;font-weight:700;line-height:1.5;letter-spacing:0;vertical-align:2px}
+/* 시공 사례(영상) 위 관급 안내 띠: 커서를 올리면 파랑이 왼쪽부터 차오름 */
+.gov-band{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 28px;padding:18px 24px;border:1px solid #cdd9f2;border-radius:12px;color:var(--navy);background:linear-gradient(var(--brand),var(--brand)) left/0 100% no-repeat #eef3fc;transition:background-size .45s cubic-bezier(.4,0,.2,1),color .2s,border-color .25s}
+.gov-band .gov{margin:0}
+.gov-band b{font-size:17px}
+.gov-band span{color:#3a4a6b;transition:color .2s}
+.gov-band i{margin-left:auto;font-style:normal;font-weight:700;color:var(--brand);transition:color .2s}
+@media(hover:hover){.gov-band:hover{background-size:100% 100%;border-color:var(--brand);color:white}.gov-band:hover :is(span,i){color:white}.gov-band:hover .gov{background:white;color:var(--brand)}}
+.gov-band:focus-visible{background-size:100% 100%;color:white}
+.gov-band:focus-visible :is(span,i){color:white}
+/* 머리글 견적 문의: 흰 바탕·회색 테두리 알약, 커서를 올리면 파랑이 왼쪽부터 차오름 */
+.quote,.quote:hover{background:white;color:var(--navy);border:1px solid #9aa3b2;border-radius:30px;font-weight:600}
+.quote{transition:transform .18s ease,box-shadow .18s ease,color .2s .1s,border-color .25s}
+.quote::before{transition:transform .4s cubic-bezier(.4,0,.2,1)}
+.quote:is(:hover,:focus-visible){color:white;border-color:var(--brand)}
 :is(.link-line,.info-cover a,.info section a:not(.btn,.vr-btn,.cat-down),.film-more,.film-quote,.film-external,.panel-actions a:not(.btn),.event-actions a:not(.btn),.case-links a,.hero-film figcaption a,.field-body>a:not(.btn)){background:linear-gradient(currentColor,currentColor) left bottom/0 2px no-repeat;padding-bottom:3px;transition:background-size .25s ease,color .2s}
 :is(.link-line,.info-cover a,.info section a:not(.btn,.vr-btn,.cat-down),.film-more,.film-quote,.film-external,.panel-actions a:not(.btn),.event-actions a:not(.btn),.case-links a,.hero-film figcaption a,.field-body>a:not(.btn)):is(:hover,:focus-visible){background-size:100% 2px;text-decoration:none!important}
 .subnav{display:flex;flex-wrap:wrap;gap:6px 30px;border-bottom:1px solid #d9e2e5}
+/* 하위 페이지 탭 바는 스크롤해도 머리글 바로 아래에 붙어 따라온다. 흰 바탕은 그림자로 화면 양옆까지 넓힌다. */
+.subnav{position:sticky;top:var(--head);z-index:30;background:white;box-shadow:0 0 0 100vmax white;clip-path:inset(0 -100vmax -2px)}
+:root:has(.subnav){--sub:62px;scroll-padding-top:calc(var(--head) + var(--sub) + 20px)}
 .subnav a{position:relative;padding:22px 0 18px;font-weight:650;color:#4a5b7c;transition:color .2s}
 .subnav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--brand);transform:scaleX(0);transition:transform .25s ease}
 .subnav a:is(:hover,:focus-visible){color:var(--navy)}
 .subnav a:is(:hover,:focus-visible)::after,.subnav [aria-current]::after{transform:scaleX(1)}
 .subnav [aria-current]{color:var(--navy)}
-@media(max-width:760px){.subnav{gap:4px 20px}.subnav a{padding:16px 0 13px;font-size:15px}}
+@media(max-width:760px){.subnav{gap:4px 20px}.subnav a{padding:16px 0 13px;font-size:15px}
+/* 휴대폰에서는 여러 줄로 쌓이면 화면을 많이 가리므로 한 줄로 두고 옆으로 밀어 본다 */
+.subnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.subnav::-webkit-scrollbar{display:none}.subnav a{flex:none;white-space:nowrap}
+:root:has(.subnav){--sub:50px}}
 /* 'YouTube에서 보기' 앞의 작은 유튜브 아이콘 */
 .yt{display:inline-flex;align-items:center;gap:6px}
 .yt::before{content:"";flex:none;width:18px;height:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 17'%3E%3Crect width='24' height='17' rx='4.5' fill='%23FF0000'/%3E%3Cpath d='M9.6 4.6v7.8l6.8-3.9z' fill='white'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -126,3 +148,29 @@ html{scroll-behavior:smooth}
 /* 스크롤 등장: shared.js가 .rise를 붙이고 화면에 들어오면 .risen으로 올린 뒤 둘 다 뗀다(--i는 함께 들어온 순서) */
 .rise{opacity:0;transform:translateY(40px)}
 .rise.risen{opacity:1;transform:none;transition:opacity .7s ease calc(var(--i,0)*.12s),transform .7s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*.12s)}
+/* 탭 아래 파란 바 하나가 선택·마우스를 따라 미끄러진다(shared.js의 glide). 탭마다 있던 밑줄은 숨긴다. */
+.gliding:not(.subnav){position:relative} /* 탭 바(.subnav)는 sticky라 그대로 파란 바의 기준이 된다 */
+.glide{position:absolute;left:0;top:0;height:3px;background:var(--brand);pointer-events:none;opacity:0}
+.glide.ready{transition:transform .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),opacity .2s}
+.subnav .glide{margin-top:1px}
+/* 공법 안내·시공 영상·특허 및 인증의 분야 탭 */
+.field-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #c0cece;gap:0 28px;margin-bottom:44px}
+.field-tabs a{display:flex;align-items:center;gap:6px;padding:15px 0;border-bottom:3px solid transparent;font-weight:600;font-size:18px}
+.field-tabs a[aria-current]{color:var(--brand);border-color:currentColor}
+.field-tabs small{font:14px Arial}
+.field-tabs[hidden]{display:none}
+@media(max-width:650px){.field-tabs{gap:0 16px;margin-bottom:26px}.field-tabs a{font-size:15px;padding:12px 0}}
+#navigation .glide{height:2px}
+#navigation.gliding .top::after,.subnav.gliding a::after{display:none}
+.field-tabs.gliding a[aria-current]{border-color:transparent}
+.gliding a{text-decoration:none!important} /* 본문 링크용 밑줄(info.css)이 파란 바와 겹치지 않게 */
+@media(max-width:1200px){#navigation .glide{display:none}}
+/* 맨 위로 버튼: 스크롤해도 오른쪽 아래에 고정 */
+.to-top{position:fixed;right:clamp(16px,2.4vw,36px);bottom:clamp(16px,2.4vw,36px);z-index:40;display:grid;place-items:center;align-content:center;gap:1px;width:58px;height:58px;padding:0;border:1px solid #d9e2e5;border-radius:50%;background:white;color:var(--navy);font:800 11px/1 Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 6px 18px #101e3926;transition:background .2s,color .2s,border-color .2s}
+.to-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.to-top:is(:hover,:focus-visible){background:var(--brand);border-color:var(--brand);color:white}
+@media(max-width:760px){.to-top{width:48px;height:48px;font-size:10px}.to-top svg{width:17px;height:17px}}
+
+/* 다른 페이지로 넘어오면 첫 화면에 보이는 글씨가 아래에서 차례로 떠오른다(shared.js enterText). 스크립트가 글씨를 띄울 준비를 마칠 때까지
+   머리글 아래를 잠깐 가려 글씨가 먼저 보였다 사라지는 깜빡임을 막는다. 첫 화면(.intro)은 자체 등장 효과가 있어 제외. */
+@media(prefers-reduced-motion:no-preference){html:not(.entered) body:not(:has(.intro))>:not(header){opacity:0}}

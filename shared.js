@@ -2,8 +2,8 @@
 const menu = [
   ['회사소개', 'ceo.html', [['CEO 인사말','ceo.html'],['회사소개','company.html'],['연혁','history.html'],['회사비전','vision.html'],['ESG 경영','esg.html'],['회사VR','vr.html']]],
   ['기술공법', 'method.html', [['루프가드 (지붕방수)','method.html#roofguard'],['월터가드 (외벽보수방수)','method.html#wallguard'],['펜터가드 (지하주차장 포장)','method.html#penterguard'],['로드가드 (미끄럼방지 포장)','method.html#roadguard'],['폴리우레아 (친환경 방수재)','method.html#polyurea'],['특허 및 인증','cert.html']]],
-  ['시공사례', 'videos.html', [['지붕방수(루프가드)','videos.html#roof'],['외벽보수/방수(월터가드)','videos.html#wall'],['바닥재','videos.html#floor'],['관급 시공사례','public.html']]],
-  ['시공문의', 'contact.html', [['ROOF GUARD 시방서','spec.html'],['견적문의','contact.html#form'],['E-카탈로그','catalog.html'],['자주묻는질문','faq.html']]],
+  ['시공사례', 'videos.html', [['전체 영상','videos.html#all'],['지붕방수(루프가드)','videos.html#roof'],['외벽보수/방수(월터가드)','videos.html#wall'],['바닥재(펜터가드/로드가드)','videos.html#floor'],['에어레카(드론 검사)','videos.html#air'],['회사 소개 영상','videos.html#company'],['관급 시공사례 <small class="gov">조달청</small>','public.html']]],
+  ['시공문의', 'contact.html', [['ROOF GUARD 시방서','spec.html'],['견적 문의','contact.html#form'],['E-카탈로그','catalog.html'],['자주 묻는 질문','faq.html']]],
   ['협력기업', 'partner.html', [['협약사 리스트','partner.html#list'],['협약 문의','partner-contact.html']]],
   ['소식', 'news.html', [['소식','news.html'],['언론보도','press.html']]]
 ];
@@ -26,15 +26,22 @@ document.querySelector('header').innerHTML = `<div class="headrow wrap">
 <button id="toggle" aria-label="메뉴" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button></div></div>`;
 
 // 하위 페이지 머리 그림 아래에 같은 묶음의 페이지 탭을 붙인다.
-const cover = document.querySelector('.info-cover');
-if (cover && group) {
+const cover = document.querySelector('.info-cover, .video-cover');
+if (cover && group && !document.querySelector('.field-tabs:not([hidden])')) {
   const items = group[2];
   cover.insertAdjacentHTML('afterend', `<nav class="wrap subnav" aria-label="${group[0]} 메뉴">${items.map(item =>
     `<a href="${item[1]}">${item[0]}</a>`).join('')}</nav>`);
   // 같은 페이지 안에서 탭을 눌러 #위치가 바뀌면 선택 표시도 따라간다.
   const markTab = () => {
-    const current = items.find(([, href]) => href === here + location.hash) || items.find(([, href]) => file(href) === here);
+    // 공법 안내의 분야 주소(#roof 등)는 대표 공법 탭에 표시하고, 에어레카(#air·#aireka)는 메뉴에 없어 표시하지 않는다.
+    // 시공 사례(영상)는 쪽 번호(#roof/2)를 떼고 보며, 주소에 분류가 없으면 '전체 영상'이다.
+    const hash = here === 'videos.html' ? location.hash.split('/')[0] || '#all' : location.hash;
+    const alias = here === 'method.html' && { '#roof': '#roofguard', '#wall': '#wallguard', '#floor': '#penterguard', '#air': '-', '#aireka': '-' }[hash];
+    const current = items.find(([, href]) => href === here + (alias || hash)) || (alias === '-' ? null : items.find(([, href]) => file(href) === here));
     document.querySelectorAll('.subnav a').forEach((link, i) => items[i] === current ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
+    // 휴대폰에서 한 줄로 밀리는 탭 바는 선택된 탭이 보이게 옆으로 옮겨 둔다
+    const nav = document.querySelector('.subnav'), on = nav.querySelector('[aria-current]');
+    if (on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 20;
   };
   markTab();
   window.addEventListener('hashchange', markTab);
@@ -53,6 +60,29 @@ document.addEventListener('keydown',event=>{
     trigger.focus();
   }
 });
+// 탭·필터·페이지 번호로 내용이 바뀔 때: 내용을 바로 바꾸고, 화면 안에 보이는 새 내용을 아래에서 떠오르게 한다.
+// 카드 목록(영상·기사·질문)은 카드를 왼쪽부터 차례로, 그 밖의 내용(공법 설명·협약사 표)은 영역째 올린다. 움직임 줄이기 설정이면 바로 바꾼다.
+function riseSwap(targets, update) {
+  update();
+  const els = [].concat(targets).filter(Boolean);
+  if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const CARDS = '.film-card, .press-card, .questions details';
+  const inView = el => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; };
+  // 스크롤 등장(.rise)이 붙고(MutationObserver) 쪽 번호 이동 스크롤(pagination.js)이 끝난 다음 프레임에서 화면 안의 것만 직접 올린다(두 번 떠오르지 않게).
+  requestAnimationFrame(() => {
+    const cards = els.flatMap(el => el.matches(CARDS) ? [el]
+      : el.matches('.field-body') && !el.firstElementChild?.matches('.film-grid') ? [] // 공법 설명 뒤에 붙은 영상 카드는 영역째 올린다
+      : [...el.querySelectorAll(CARDS)]).filter(el => !el.hidden && inView(el));
+    (cards.length ? cards : els.filter(el => !el.hidden && inView(el))).forEach((el, k) => {
+      el.classList.remove('rise', 'risen');
+      el.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: Math.min(k, 5) * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    });
+  });
+}
+// 오른쪽 아래에 늘 떠 있는 맨 위로 버튼
+document.body.insertAdjacentHTML('beforeend', `<button type="button" class="to-top" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>TOP</button>`);
+document.querySelector('.to-top').addEventListener('click', () => scrollTo({ top: 0 }));
 document.querySelector('footer').innerHTML = `<div class="wrap footrow">
 <a class="footlogo" href="index.html">${logo}</a>
 <div class="footinfo"><dl>
@@ -107,11 +137,37 @@ function translate(node, dict) {
   [...node.childNodes].forEach(child => translate(child, dict));
 }
 
+// 다른 페이지로 넘어오면 첫 화면에 보이는 글씨(제목·설명·탭·버튼 등)가 위에서부터 차례로 아래에서 떠오른다. 사진·배경은 그대로 둔다.
+// 글 덩어리 단위로 묶어 올리고(문단 안의 굵은 글씨·링크는 문단째), 스크롤 등장(.rise)을 기다리는 것은 건너뛴다.
+// #polyurea 같은 바로가기는 브라우저가 그 위치로 스크롤한 뒤에 화면 안을 재도록 다음 프레임(그리기 직전)에 잰다.
+function enterText() { requestAnimationFrame(() => {
+  const root = document.documentElement;
+  if (!document.querySelector('.intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let target = null; try { if (location.hash) target = document.querySelector(decodeURIComponent(location.hash)); } catch {}
+    target?.scrollIntoView({ behavior: 'instant' }); // 바로가기 위치로 먼저 옮겨야 그 화면의 글씨를 띄운다
+    // 머리글(과 붙어 있는 탭 바) 뒤에 가려진 글씨는 빼고 잰다
+    const head = document.querySelector('body>header').getBoundingClientRect().bottom, sub = document.querySelector('.subnav')?.getBoundingClientRect();
+    const covered = sub && sub.top <= head + 1 ? sub.bottom : head;
+    const BLOCK = 'h1,h2,h3,h4,h5,h6,p,li,a,button,summary,figcaption,dt,dd,th,td,label,blockquote';
+    const seen = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, // 머리글·꼬리말·맨 위로 버튼·스크립트는 빼고
+      { acceptNode: n => n.data.trim() && !n.parentElement.closest('body>header, body>footer, .to-top, script, style, dialog') ? 1 : 2 });
+    while (walk.nextNode()) { const p = walk.currentNode.parentElement; seen.add(p.closest(BLOCK) || p); }
+    [...seen].filter(el => ![...seen].some(o => o !== el && o.contains(el)) && !el.closest('.rise, [hidden]'))
+      .map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.height && r.top < innerHeight && r.bottom > covered)
+      .sort(([, a], [, b]) => a.top - b.top || a.left - b.left)
+      // 한 줄씩 차례로: 0.95초 동안 50px 올라오고, 다음 글씨는 0.09초 뒤에 이어서(11번째부터는 함께)
+      .forEach(([el], k) => el.animate([{ opacity: 0, transform: 'translateY(50px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 950, delay: 100 + Math.min(k, 10) * 90, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'backwards' }));
+  }
+  root.classList.add('entered');
+}); }
+if (lang !== 'en') document.addEventListener('DOMContentLoaded', enterText); // defer 스크립트라 아직 안 지났다. 다른 스크립트가 본문을 다 그린 뒤에 잰다
+
 if (lang === 'en') {
   document.documentElement.lang = 'en';
   document.documentElement.classList.add('en-wait');
   const script = document.createElement('script');
-  script.src = 'en.js?v=71';
+  script.src = 'en.js?v=91';
   const loaded = new Promise(done => { script.onload = script.onerror = done; });
   document.head.append(script);
   const ready = new Promise(done => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', done) : done());
@@ -129,6 +185,7 @@ if (lang === 'en') {
       }
     })).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ATTRS });
     document.documentElement.classList.remove('en-wait');
+    enterText();
   });
 }
 
@@ -149,8 +206,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.addEventLi
   });
   const hide = (el, first) => {
     const box = el.getBoundingClientRect();
-    // 처음부터 화면에 보이는 카드는 숨겼다 다시 띄우지 않는다(깜빡임 방지). 영상 카드와 메인 분야 바로가기는 첫 화면에서도 띄운다.
-    if (first && box.height && box.top < innerHeight && box.bottom > 0 && !el.matches('.film-card, .fields a')) return;
+    // 처음부터 화면에 보이는 카드는 따로 띄우지 않는다: 하위 페이지는 본문 전체가 떠오르고(style.css page-rise) 겹치면 두 번 뜬다.
+    // 첫 화면(본문 등장 효과 없음)의 영상 카드와 분야 바로가기만 첫 화면에서도 띄운다.
+    if (first && box.height && box.top < innerHeight && box.bottom > 0 && !(document.querySelector('.intro') && el.matches('.film-card, .fields a'))) return;
     el.classList.add('rise'); seen.observe(el);
   };
   document.querySelectorAll(RISE).forEach(el => hide(el, true));
@@ -161,31 +219,38 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.addEventLi
     n.querySelectorAll(RISE).forEach(el => hide(el));
   }))).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
 
-  // 탭·필터·페이지 번호로 내용을 바꾸면 새 내용을 아래에서 떠오르게 한다.
-  // 카드 목록은 보이는 카드를 왼쪽부터 차례로, 그 밖의 내용(공법 설명·협약사 표)은 영역째 올린다.
-  const inView = el => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; };
-  const area = kind => kind === 'page' ? document.querySelector('.pagination')?.previousElementSibling
-    : kind === 'tab' ? document.querySelector('.field-body')
-    : document.querySelector('.press-grid, .table-scroll') || document.querySelector('.questions');
-  document.addEventListener('click', e => {
-    const c = e.target.closest('.field-tabs a, .filters button, .pagination button');
-    if (!c) return;
-    const kind = c.closest('.pagination') ? 'page' : c.closest('.field-tabs') ? 'tab' : 'filter';
-    const held = area(kind);
-    if (held) held.style.opacity = 0; // 페이지 스크립트가 내용을 바꾸는 동안 잠깐 가린다
-    setTimeout(() => {
-      if (held) held.style.opacity = '';
-      const box = area(kind);
-      if (!box) return;
-      // 공법 설명 뒤에 붙은 영상 카드는 제외: 영역이 카드 목록으로 시작할 때만 카드별로 올린다
-      const list = box.matches('.field-body') ? (box.firstElementChild?.matches('.film-grid') ? box : null) : (box.querySelector('.press-card, details') ? box : null);
-      const all = list ? [...list.querySelectorAll('.film-card, .press-card, details')].filter(el => el.offsetParent) : [];
-      const cards = all.filter(inView);
-      all.filter(el => !inView(el)).forEach(el => hide(el)); // 화면 밖 카드는 스크롤하면 떠오르게 다시 건다
-      const lift = (el, k) => el.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 650, delay: Math.min(k, 5) * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
-      if (!list) return lift(box, 0);
-      cards.forEach((el, k) => { el.classList.remove('rise', 'risen'); seen.unobserve(el); lift(el, k); });
-    }, 40);
-  });
+  // 탭·필터·페이지 번호로 내용이 바뀔 때의 전환은 riseSwap(위) 하나만 쓴다.
 });
+
+// 탭 아래 파란 바: 바 하나를 두고, 선택이 바뀌거나 마우스·키보드로 다른 탭에 가면 그 자리로 미끄러지게 옮긴다.
+// 상단 메뉴, 하위 페이지 탭(.subnav), 분야 탭(.field-tabs)에 쓴다. 탭 내용이 나중에 그려져도 다시 붙는다.
+function glide(nav, current, itemOf) {
+  const bar = document.createElement('i');
+  bar.className = 'glide';
+  bar.setAttribute('aria-hidden', 'true');
+  nav.classList.add('gliding');
+  let hover = null;
+  const place = () => {
+    if (!bar.isConnected) nav.append(bar);
+    const el = hover || nav.querySelector(current);
+    if (!el || !el.offsetWidth) { bar.style.opacity = 0; return; }
+    if (bar.style.opacity !== '1') bar.classList.remove('ready'); // 숨어 있다가 나타날 때는 미끄러지지 않고 그 자리에서 나타난다
+    const n = nav.getBoundingClientRect(), r = el.getBoundingClientRect();
+    bar.style.width = r.width + 'px';
+    bar.style.transform = `translate(${r.left - n.left + nav.scrollLeft}px,${r.bottom - n.top - bar.offsetHeight}px)`;
+    bar.style.opacity = 1;
+    bar.offsetWidth;
+    bar.classList.add('ready');
+  };
+  nav.addEventListener('pointerover', e => { const el = itemOf(e.target); if (el && el !== hover) { hover = el; place(); } });
+  nav.addEventListener('pointerleave', () => { hover = null; place(); });
+  nav.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) { hover = itemOf(e.target); place(); } });
+  nav.addEventListener('focusout', () => { hover = null; place(); });
+  new MutationObserver(place).observe(nav, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-current'] });
+  new ResizeObserver(place).observe(nav);
+  document.fonts?.ready.then(place);
+  place();
+}
+const mainMenu = document.querySelector('#navigation');
+if (mainMenu) glide(mainMenu, '.top[aria-current]', t => t.closest('.menu')?.querySelector('.top'));
+document.querySelectorAll('.subnav, .field-tabs').forEach(nav => glide(nav, 'a[aria-current]', t => t.closest('a')));

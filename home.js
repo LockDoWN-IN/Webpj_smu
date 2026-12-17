@@ -125,31 +125,19 @@ function openApply(url, caseId) {
   dialog.showModal();
   dialog.scrollTop = 0;
 }
-function closeApply() {
-  if (dialog.classList.contains('closing')) return;
-  dialog.classList.add('closing');
-  setTimeout(() => {
-    dialog.close();
-    dialog.classList.remove('closing');
-    form.reset();
-  }, still ? 0 : 280);
-}
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href]');
-  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  // 위쪽 메뉴(시공문의 → 견적문의)는 창 대신 견적문의 페이지로 이동한다
+  if (!link || link.closest('#navigation') || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const url = new URL(link.href);
   if (!url.pathname.endsWith('/contact.html') || url.hash !== '#form') return;
   event.preventDefault();
   openApply(url, link.dataset.case);
 });
-dialog.addEventListener('cancel', event => { event.preventDefault(); closeApply(); });
-dialog.addEventListener('click', event => {
-  if (event.target === dialog || event.target.closest('[data-close]')) closeApply();
-});
 
 })();
 
-// 자동 전환 없이 방문자가 분야를 선택한다.
+// 4초마다 왼쪽으로 넘겨 다음 분야를 보여 주고, 화살표로 직접 고를 수도 있다.
 (() => {
   const intro = document.querySelector('.intro-text');
   const title = intro.querySelector('h1');
@@ -166,7 +154,20 @@ dialog.addEventListener('click', event => {
   function move(step) {
     index = (index + step + slides.length) % slides.length;
     const [image, category, heading, copy, action, target] = slides[index];
-    document.querySelector('.city').style.backgroundImage = image ? 'url(' + image + ')' : '';
+    const city = document.querySelector('.city:not(.leaving)');
+    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 지금 배경을 복제해 밀어내고 새 배경을 반대쪽에서 들여온다(다음은 왼쪽으로, 이전은 오른쪽으로).
+    document.querySelectorAll('.city.leaving').forEach(old => old.remove());
+    if (motion) {
+      const old = city.cloneNode(true); // 드론 그림(2번 장면)도 배경과 함께 밀려 나간다
+      old.classList.add('leaving');
+      city.before(old);
+      const slide = {duration: 600, easing: 'cubic-bezier(.4,0,.2,1)'};
+      old.animate([{transform: 'none'}, {transform: `translateX(${-step * 100}%)`}], slide).onfinish = () => old.remove();
+      city.animate([{transform: `translateX(${step * 100}%)`}, {transform: 'none'}], slide);
+    }
+    city.style.backgroundImage = image ? 'url(' + image + ')' : '';
+    city.dataset.slide = index; // 2번(AIREKA) 장면에서만 드론이 보인다(home.css .drone-scene)
     label.textContent = category;
     title.innerHTML = heading;
     description.textContent = copy;
@@ -174,12 +175,39 @@ dialog.addEventListener('click', event => {
     link.href = target;
     controls.querySelector('span').textContent = String(index + 1).padStart(2, '0');
     controls.style.setProperty('--progress', (index + 1) / slides.length * 100 + '%');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      intro.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300);
+    if (motion) {
+      intro.animate([{opacity:0,transform:`translateX(${step * 60}px)`},{opacity:1,transform:'none'}],{duration:500,delay:150,easing:'ease-out',fill:'backwards'});
     }
   }
-  controls.children[0].onclick = () => move(-1);
-  controls.children[1].onclick = () => move(1);
+  // 배너에 마우스나 키보드 포커스가 있거나 신청 창이 열려 있거나 탭이 숨겨지면 넘기지 않고,
+  // 화살표를 누르면 다시 4초를 센다. 재생/일시정지 버튼으로 자동 전환을 끄고 켠다(동작 줄이기 설정이면 꺼진 채 시작).
+  const banner = document.querySelector('.intro');
+  const [back, forward, toggle] = controls.querySelectorAll('button');
+  let automatic = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let timer;
+  function schedule() {
+    clearTimeout(timer);
+    if (!automatic || document.hidden) return;
+    timer = setTimeout(() => {
+      // 마우스로 누른 버튼에 남은 포커스는 빼고, 키보드 포커스(:focus-visible)만 멈춤으로 본다
+      if (banner.matches(':hover') || banner.querySelector(':focus-visible') || document.querySelector('#apply[open]')) return schedule();
+      intro.setAttribute('aria-live', 'off'); // 자동 전환은 화면 읽기 프로그램이 매번 읽지 않게 한다
+      move(1);
+      schedule();
+    }, banner.classList.contains('played') ? 4000 : 6000); // 첫 장은 등장 효과를 볼 수 있게 조금 더 둔다
+  }
+  function updateToggle() {
+    toggle.setAttribute('aria-label', automatic ? '자동 전환 일시정지' : '자동 전환 시작');
+    toggle.querySelector('path').setAttribute('d', automatic ? 'M8 5v14M16 5v14' : 'M7 4v16l12-8z');
+    schedule();
+  }
+  const pick = step => { intro.setAttribute('aria-live', 'polite'); move(step); schedule(); };
+  back.onclick = () => pick(-1);
+  forward.onclick = () => pick(1);
+  toggle.onclick = () => { automatic = !automatic; updateToggle(); };
+  document.addEventListener('visibilitychange', schedule);
+  setTimeout(() => banner.classList.add('played'), 2600); // 첫 접속 등장 효과(home.css)가 끝나면 다시 돌지 않게 한다
+  updateToggle();
 })();
 
 // 패널이 올라온 뒤 첫 카운트와 동시에 숫자를 공개한다.
@@ -201,26 +229,29 @@ if (document.documentElement.classList.contains('count-stats')) {
         const [first, last] = text.match(/\d+/g).map(Number);
         const t0 = performance.now();
         const tick = now => {
-          const progress = Math.min(1, Math.max(0, (now - t0) / (panel ? 786 : 1400)));
+          const progress = Math.min(1, Math.max(0, (now - t0) / 786));
           if (progress === 1) {
             target.textContent = text;
             return;
           }
           // 범위는 두 수의 간격을 유지하고, 1일은 소수 단위로 센다.
-          const value = panel
-            ? text.replace(/\d+/g, n => first === 1
-                ? (Math.floor(progress * 10) / 10).toFixed(1)
-                : Math.floor(first * progress) + (last ? Number(n) - first : 0))
-            : text.replace(/\d+/g, n => Math.max(1, Math.round(n * (1 - (1 - progress) ** 3))));
+          // 프로젝트 50 제목 숫자도 공법 패널 숫자와 같은 속도·방식으로 센다.
+          const value = text.replace(/\d+/g, n => first === 1
+            ? (Math.floor(progress * 10) / 10).toFixed(1)
+            : Math.floor(first * progress) + (last ? Number(n) - first : 0));
           if (target.textContent !== value) target.textContent = value;
           requestAnimationFrame(tick);
         };
         tick(t0);
-        panel?.classList.add('lit');
+        (panel || target).classList.add('lit');
       };
       if (delay) setTimeout(start, delay);
       else start();
     }
   }, {threshold: .6});
-  document.querySelectorAll('#campaign b, .stat b').forEach(b => count.observe(b));
+  // 영어 번역이 배너 제목을 통째로 바꾸며 <b>를 새로 만들므로, 번역이 끝난 뒤의 요소를 지켜본다.
+  const watch = () => document.documentElement.classList.contains('en-wait')
+    ? requestAnimationFrame(watch)
+    : document.querySelectorAll('#campaign b, .stat b').forEach(b => count.observe(b));
+  watch();
 }

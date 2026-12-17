@@ -8,7 +8,7 @@ async function exercise(page, modal) {
   if (!modal) url.search = '?type=project50&part=roof';
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   if (modal) await page.locator('a[href*="type=project50"]').first().click();
-  const form = page.locator('.info form');
+  const form = page.locator(modal ? '#apply form' : 'main form');
   const part = form.locator('[name=part]');
   const type = form.locator('[name=type]');
   assert.equal(await part.inputValue(), 'air');
@@ -26,7 +26,7 @@ async function exercise(page, modal) {
   await form.locator('[name=file]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('test') });
   await form.locator('[name=agree]').check();
   await form.locator('button').click();
-  assert.match(await form.locator('[role=status]').innerText(), /실습용.*접수되지 않습니다/);
+  assert.match(await form.locator('[role=status]').innerText(), /입력 내용을 확인했습니다/);
   await type.selectOption('quote');
   assert(await part.isEnabled());
   assert.equal(await form.locator('[role=status]').textContent(), '');
@@ -55,7 +55,7 @@ async function exercise(page, modal) {
   await form.locator('button').click();
   await page.locator('#apply [data-close]').click();
   await page.locator('#apply').waitFor({ state: 'hidden' });
-  await page.locator('.finale-actions a').click();
+  await page.locator('.finale-actions a.btn').click();
   assert.equal(await part.inputValue(), 'other');
   assert(await page.locator('#case-context').isHidden());
   assert.equal(await form.locator('[aria-invalid=true]').count(), 0);

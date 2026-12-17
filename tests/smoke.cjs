@@ -46,7 +46,7 @@ async function check(page, name, width) {
     await nav.getByText('1', {exact:true}).click();
     await nav.locator('.prev:disabled').waitFor();
     assert.equal(await cards.first().getAttribute('src'), first);
-    await page.locator(name === 'press' ? 'button[data-source="MBN"]' : '.field-tabs [href="#company"]').click();
+    await page.locator(name === 'press' ? 'button[data-source="MBN"]' : '.subnav [href="videos.html#company"]').click();
     await nav.waitFor({state:'hidden'});
   }
 }
